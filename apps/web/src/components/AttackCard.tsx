@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { LabMode } from '../lib/lab-mode';
 
 export type Verdict = 'exploited' | 'blocked';
@@ -24,6 +24,12 @@ export function AttackCard({ name, owasp, mode, explanation, run, offlineNote }:
   const [running, setRunning] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
   const [outcome, setOutcome] = useState<AttackOutcome | null>(null);
+  const logRef = useRef<HTMLPreElement>(null);
+
+  // Mantém a última linha do registro à vista enquanto o ataque roda.
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [lines]);
 
   async function execute() {
     if (!run) return;
@@ -59,7 +65,7 @@ export function AttackCard({ name, owasp, mode, explanation, run, offlineNote }:
       {!run && offlineNote && <p className="muted small">{offlineNote}</p>}
 
       {lines.length > 0 && (
-        <pre className="attack-log" aria-live="polite">
+        <pre className="attack-log" aria-live="polite" ref={logRef}>
           {lines.join('\n')}
         </pre>
       )}

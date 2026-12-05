@@ -1,11 +1,22 @@
 # SecureLab
 
+[![CI](https://github.com/matdevdalma/securelab/actions/workflows/ci.yml/badge.svg)](https://github.com/matdevdalma/securelab/actions/workflows/ci.yml)
+
 Laboratório de segurança web em que cada funcionalidade existe em **duas versões**:
 
 - 🔓 **Vulnerável**: escrita com falhas reais e comuns, que você pode explorar pelo próprio site.
 - 🔒 **Segura**: a mesma funcionalidade, corrigida.
 
 Cada ataque tem um **teste automatizado** que o executa contra as duas versões: ele precisa funcionar na vulnerável e ser bloqueado na segura.
+
+![Demonstração: SQL injection e força bruta funcionam no modo vulnerável e são bloqueados no modo seguro](docs/demo.gif)
+
+### O mesmo ataque, nas duas versões
+
+| | 🔓 Vulnerável | 🔒 Seguro |
+|---|---|---|
+| **IDOR**: uma conta comum tenta ler o cofre de outra pessoa trocando o id na URL | ![IDOR no modo vulnerável: dois itens da vítima lidos](docs/idor-vuln.png) | ![IDOR no modo seguro: todas as respostas 404](docs/idor-secure.png) |
+| **Papel forjado**: o atacante descobre o segredo do JWT e assina um token de admin | ![Papel forjado no modo vulnerável: lista de usuários obtida](docs/forged-role-vuln.png) | ![Papel forjado no modo seguro: token recusado com 401](docs/forged-role-secure.png) |
 
 > ⚠️ O modo vulnerável é inseguro de propósito. Ele roda num banco separado e descartável, só com dados falsos. Nunca digite uma senha real nele.
 
