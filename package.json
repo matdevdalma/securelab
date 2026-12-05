@@ -1,0 +1,23 @@
+{
+  "name": "securelab",
+  "private": true,
+  "description": "Laboratório de segurança web: cada funcionalidade em versão vulnerável e corrigida, lado a lado.",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w @securelab/api\" \"npm run dev -w @securelab/web\"",
+    "dev:lite": "concurrently -n api,web -c blue,magenta \"npm run dev:lite -w @securelab/api\" \"npm run dev -w @securelab/web\"",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d",
+    "db:migrate": "npm run db:migrate -w @securelab/api",
+    "db:seed": "npm run db:seed -w @securelab/api",
+    "test": "npm test -w @securelab/api",
+    "typecheck": "npm run typecheck --workspaces",
+    "build": "npm run build --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

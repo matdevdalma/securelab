@@ -1,0 +1,35 @@
+# Dois bancos isolados de propósito:
+# - db-secure: dados da versão corrigida + log de eventos de segurança
+# - db-vuln:   dados FALSOS da versão vulnerável (pode ser apagado a qualquer momento)
+services:
+  db-secure:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: securelab
+      POSTGRES_PASSWORD: securelab
+      POSTGRES_DB: securelab_secure
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-secure-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securelab -d securelab_secure"]
+      interval: 5s
+      retries: 10
+
+  db-vuln:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vulnlab
+      POSTGRES_PASSWORD: vulnlab
+      POSTGRES_DB: securelab_vuln
+    ports:
+      - "5433:5432"
+    # Sem volume: o banco vulnerável é descartável e some ao recriar o container.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vulnlab -d securelab_vuln"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  db-secure-data:
