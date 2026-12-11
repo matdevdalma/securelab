@@ -5,14 +5,14 @@
 //  2. Autorização ausente → cada rota exige uma PERMISSÃO (RBAC), checada no servidor.
 //  3. Papel forjado       → o papel vem do banco a cada requisição (requireSecureUser), nunca do token.
 //  + toda ação administrativa vai para o audit_log, que o banco impede de alterar ou apagar.
-import type { Request, RequestHandler } from 'express';
+import type { Request } from 'express';
 import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../../lib/http-error.js';
 import { validate } from '../../lib/validate.js';
 import { currentUser, requireSecureUser } from '../auth/guards.js';
 import type { ModuleContext } from '../types.js';
-import { can, ROLES, type Permission } from './permissions.js';
+import { requirePermission as permissionGuard, ROLES, type Permission } from './permissions.js';
 
 const profileSchema = z.strictObject({
   display_name: z.string().trim().min(1, 'Informe um nome').max(60, 'Nome com no máximo 60 caracteres'),
@@ -25,16 +25,7 @@ export function buildAdminSecureRouter({ db, events }: ModuleContext): Router {
   const router = Router();
   router.use(requireSecureUser(db, events));
 
-  const requirePermission =
-    (permission: Permission): RequestHandler =>
-    async (req, res, next) => {
-      const user = currentUser(res);
-      if (!can(user.role, permission)) {
-        await events(req, { type: 'access_denied', outcome: 'blocked', detail: { userId: user.id, permission } });
-        throw new HttpError(403, 'Você não tem permissão para isso', 'forbidden');
-      }
-      next();
-    };
+  const requirePermission = (permission: Permission) => permissionGuard(permission, events);
 
   async function audit(req: Request, actorId: number, action: string, targetId: number | null, detail = {}) {
     await db.query('INSERT INTO audit_log (actor_id, action, target_id, detail, ip) VALUES ($1, $2, $3, $4, $5)', [
