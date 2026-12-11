@@ -28,6 +28,8 @@ const schema = z
       .string()
       .refine((v) => Buffer.from(v, 'base64').length === 32, 'VAULT_KEY precisa ser 32 bytes em base64')
       .default(DEV_VAULT_KEY),
+    // Endereço público do site (front-end). O OAuth usa para montar o redirect_uri e voltar ao site.
+    PUBLIC_URL: z.string().url().default('http://localhost:5173').transform((u) => u.replace(/\/+$/, '')),
     LAB_VULN_ENABLED: z
       .enum(['true', 'false'])
       .default('true')

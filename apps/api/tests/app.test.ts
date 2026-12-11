@@ -15,10 +15,10 @@ describe('estrutura do lab', () => {
     const res = await request(app).get('/api/modules');
     expect(res.status).toBe(200);
     const status = Object.fromEntries(res.body.modules.map((m: { id: string; status: string }) => [m.id, m.status]));
-    expect(status).toEqual({ auth: 'ready', vault: 'ready', admin: 'ready', monitor: 'planned', oauth: 'planned' });
+    expect(status).toEqual({ auth: 'ready', vault: 'ready', admin: 'ready', monitor: 'ready', oauth: 'ready' });
   });
 
-  it.each(['auth', 'vault', 'admin'])('monta o módulo %s nos dois modos (exige login)', async (id) => {
+  it.each(['auth', 'vault', 'admin', 'monitor', 'oauth'])('monta o módulo %s nos dois modos', async (id) => {
     for (const mode of ['vuln', 'secure']) {
       const res = await request(app).get(`/api/${mode}/${id}/me-nao-existe`);
       expect([401, 404]).toContain(res.status);

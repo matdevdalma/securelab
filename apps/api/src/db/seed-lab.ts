@@ -19,6 +19,16 @@ export const LAB_ACCOUNTS = {
    * No modo vulnerável a força bruta acha a senha; no seguro, a conta trava antes.
    */
   victim: { email: 'vitima@securelab.dev', displayName: 'Vítima', role: 'user', password: 'sunshine' },
+  /**
+   * Conta de demonstração da Central de monitoramento (papel manager, que pode ler eventos).
+   * A senha é pública de propósito: é a "chave" que o site oferece para quem quer ver o painel.
+   */
+  analyst: {
+    email: 'analista@securelab.dev',
+    displayName: 'Analista de segurança',
+    role: 'manager',
+    password: 'analista-do-lab-2026',
+  },
 } as const;
 
 /** Itens do cofre da vítima: o alvo do ataque de IDOR. Tudo falso. */

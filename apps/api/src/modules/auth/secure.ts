@@ -116,6 +116,12 @@ export function buildAuthSecureRouter({ db, events }: ModuleContext): Router {
   });
 
   router.post('/login', loginLimiter, async (req, res) => {
+    // Um "e-mail" que não é e-mail (HTML, quebra de linha, SQL) vai para o log como evidência.
+    // Ele é guardado só como dado: quem lê o log (a Central) precisa tratá-lo como texto não confiável.
+    const rawEmail: unknown = (req.body as { email?: unknown } | undefined)?.email;
+    if (typeof rawEmail === 'string' && !email.safeParse(rawEmail).success) {
+      await events(req, { type: 'invalid_login_input', outcome: 'blocked', detail: { email: rawEmail.slice(0, 200) } });
+    }
     const input = validate(loginSchema, req.body);
 
     const { rows } = await db.query<UserRow>(

@@ -1,16 +1,7 @@
 import type { AttackScript } from '../../components/ModulePage';
 import { call } from '../../lib/api';
 import { newAttacker } from '../../lib/attacker';
-import { renderUntrusted } from '../../lib/untrusted';
-
-declare global {
-  interface Window {
-    __securelabXss?: number;
-  }
-}
-
-/** HTML que, se for inserido como HTML, executa um JavaScript inofensivo (só incrementa um contador). */
-const XSS_PAYLOAD = '<img src="x" onerror="window.__securelabXss=(window.__securelabXss||0)+1">';
+import { scriptsRunWhileRendering, XSS_PAYLOAD } from '../../lib/untrusted';
 
 export const vaultAttacks: Record<string, AttackScript> = {
   idor: {
@@ -51,15 +42,10 @@ export const vaultAttacks: Record<string, AttackScript> = {
 
       // Mostra o nome do jeito que a lista do cofre mostra, e vê se algum script rodou.
       const list = await call<{ label: string }[]>(mode, '/vault/items', { token: attacker.token });
-      const before = window.__securelabXss ?? 0;
-      const sandbox = document.createElement('div');
-      sandbox.hidden = true;
-      document.body.append(sandbox);
-      for (const item of list.body) renderUntrusted(mode, item.label, sandbox.appendChild(document.createElement('span')));
-      await new Promise((r) => setTimeout(r, 400));
-      sandbox.remove();
-
-      const ran = (window.__securelabXss ?? 0) - before;
+      const ran = await scriptsRunWhileRendering(
+        mode,
+        list.body.map((item) => item.label),
+      );
       log(`scripts executados ao exibir a lista: ${ran}`);
       return ran > 0
         ? { verdict: 'exploited', summary: 'o HTML do nome virou JavaScript executando na página. Poderia roubar dados ou agir como a vítima.' }

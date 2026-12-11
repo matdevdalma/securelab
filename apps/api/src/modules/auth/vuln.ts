@@ -16,6 +16,16 @@ import { currentUser, requireVulnUser } from './guards.js';
 
 const key = new TextEncoder().encode(WEAK_JWT_SECRET);
 
+/** ❌ segredo fraco, validade longa e o papel vai dentro do token. Também usado pelo login social vulnerável. */
+export function signVulnToken(user: { id: number; email: string; role: string }): Promise<string> {
+  return new SignJWT({ email: user.email, role: user.role })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(String(user.id))
+    .setIssuedAt()
+    .setExpirationTime('7d')
+    .sign(key);
+}
+
 interface Credentials {
   email?: string;
   password?: string;
@@ -68,13 +78,7 @@ export function buildAuthVulnRouter({ db, events }: ModuleContext): Router {
       detail: { email, loggedInAs: user.email },
     });
 
-    // ❌ segredo fraco, validade longa e o papel vai dentro do token
-    const accessToken = await new SignJWT({ email: user.email, role: user.role })
-      .setProtectedHeader({ alg: 'HS256' })
-      .setSubject(String(user.id))
-      .setIssuedAt()
-      .setExpirationTime('7d')
-      .sign(key);
+    const accessToken = await signVulnToken(user);
 
     res.json({ accessToken, user });
   });
