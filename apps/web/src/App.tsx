@@ -6,6 +6,9 @@ import { useLabMode } from './lib/lab-mode';
 import { useHashRoute } from './lib/router';
 import { AdminPage } from './modules/admin/AdminPage';
 import { AuthPage } from './modules/auth/AuthPage';
+import { MonitorPage } from './modules/monitor/MonitorPage';
+import { LabIdPage } from './modules/oauth/LabIdPage';
+import { OAuthPage } from './modules/oauth/OAuthPage';
 import { VaultPage } from './modules/vault/VaultPage';
 
 /** Páginas dos módulos prontos, pelo id que vem da API. */
@@ -13,6 +16,8 @@ const MODULE_PAGES: Record<string, ComponentType<{ module: LabModuleInfo }>> = {
   auth: AuthPage,
   vault: VaultPage,
   admin: AdminPage,
+  monitor: MonitorPage,
+  oauth: OAuthPage,
 };
 
 export function App() {
@@ -36,7 +41,9 @@ export function App() {
     if (data && !data.vulnEnabled && mode === 'vuln') setMode('secure');
   }, [data, mode, setMode]);
 
-  const moduleId = route.replace(/^\//, '');
+  // O que vem depois do "?" são parâmetros (#/oauth?mode=...), não parte do id.
+  const moduleId = (route.split('?')[0] ?? '').replace(/^\//, '');
+  const isLabId = moduleId === 'labid';
   const current = data?.modules.find((m) => m.id === moduleId && m.status === 'ready');
   const Page = current ? MODULE_PAGES[current.id] : undefined;
 
@@ -62,9 +69,11 @@ export function App() {
         {error && <p className="error">Não foi possível falar com a API: {error}</p>}
         {!data && !error && <p className="muted">Carregando módulos…</p>}
 
+        {isLabId && <LabIdPage />}
+
         {data && current && Page && <Page module={current} />}
 
-        {data && !Page && (
+        {data && !Page && !isLabId && (
           <>
             <section className="hero">
               <h1>Ataque. Veja quebrar. Veja a correção.</h1>

@@ -27,8 +27,8 @@ Cada ataque tem um **teste automatizado** que o executa contra as duas versões:
 | Cadastro e login | ✅ Fase 1 | SQL injection, força bruta, enumeração de usuários, hash MD5, JWT com segredo fraco |
 | Cofre de senhas | ✅ Fase 1 | IDOR, segredos em texto puro, XSS armazenado |
 | Painel admin | ✅ Fase 1 | Mass assignment, rota sem autorização, papel forjado no token |
-| Central de monitoramento | 📅 Fase 2 | Log de todos os ataques + explicação gerada por IA |
-| Login social (OAuth2) | 📅 Fase 3 | CSRF sem `state`, PKCE, gestão de sessões |
+| Central de monitoramento | ✅ Fase 2 | Log de todos os ataques com explicação de cada evento; log exposto, XSS pelo log, log forging |
+| Login social (OAuth2) | ✅ Fase 3 | CSRF sem `state`, código interceptado sem PKCE, `redirect_uri` frouxo |
 | Headers HTTP | ✅ | Modo seguro com `helmet`; o vulnerável expõe `X-Powered-By` e não envia CSP |
 
 ## Stack
@@ -90,6 +90,31 @@ Testes: [tests/vault.test.ts](apps/api/tests/vault.test.ts).
 | Auditoria | Nenhuma ação registrada | `audit_log` somente inserção, garantido por trigger no PostgreSQL |
 
 Testes: [tests/admin.test.ts](apps/api/tests/admin.test.ts).
+
+## Módulo: Central de monitoramento
+
+Todo ataque do lab vira um evento de segurança. A Central lista os eventos e explica cada um com um catálogo escrito à mão ([catalog.ts](apps/api/src/modules/monitor/catalog.ts)): sem custo e sem serviço externo, e um teste garante que todo evento emitido tem explicação. A própria Central também é atacável:
+
+| Ataque | 🔓 Vulnerável ([vuln.ts](apps/api/src/modules/monitor/vuln.ts)) | 🔒 Seguro ([secure.ts](apps/api/src/modules/monitor/secure.ts)) |
+|---|---|---|
+| Log exposto | `GET /events` responde sem login, com e-mail e IP completos | Exige a permissão `events:read` (analista, `manager` ou `admin`); e-mail e IP mascarados |
+| XSS pelo log | Um "e-mail" com `<img onerror>` num login falho é desenhado com `innerHTML` no painel do analista | O servidor barra a entrada e o painel desenha o detalhe como texto (`textContent`) |
+| Log forging | `/events.log` em texto puro: uma quebra de linha no e-mail cria uma linha falsa ("login do admin") | Exportação em JSON Lines: cada evento é uma linha, e a quebra de linha vira dado |
+
+Para ver o modo seguro, entre com a conta de demonstração `analista@securelab.dev` (botão na própria página). Testes: [tests/monitor.test.ts](apps/api/tests/monitor.test.ts).
+
+## Módulo: Login social (OAuth2)
+
+O lab traz o próprio provedor de identidade, o **LabID** ([provider/](apps/api/src/provider)), com tela de consentimento e as contas `ana` (vítima) e `atacante`. Assim o fluxo inteiro roda sem Google nem GitHub.
+
+| Ataque | 🔓 Vulnerável ([vuln.ts](apps/api/src/modules/oauth/vuln.ts)) | 🔒 Seguro ([secure.ts](apps/api/src/modules/oauth/secure.ts)) |
+|---|---|---|
+| CSRF no login | Sem `state`: o link de retorno do atacante loga a vítima na conta dele | `state` aleatório num cookie `httpOnly`, comparado em tempo constante |
+| Código interceptado | Sem PKCE: um código vazado vira token da vítima | PKCE S256: sem o `code_verifier` o provedor recusa e queima o código |
+| `redirect_uri` frouxo | Aceita qualquer endereço que comece com o do site (`http://site@atacante.dev`) | Igualdade exata com o endereço cadastrado |
+| Token na URL | O access token volta no endereço (`#/oauth?token=...`) | A sessão volta como cookie `httpOnly`; o site troca por um access token em `/auth/refresh` |
+
+Testes: [tests/oauth.test.ts](apps/api/tests/oauth.test.ts).
 
 ## Como rodar
 
